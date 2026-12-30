@@ -1,0 +1,117 @@
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>소장 수비대 | 효소 디펜스</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;color:#f6fffe;background:radial-gradient(ellipse at 50% 25%,#194358,#080f21 70%);min-height:100svh;font:700 16px/1.36 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;user-select:none}main{width:min(96%,530px);margin:auto;padding:12px 0 max(12px,env(safe-area-inset-bottom))}header,.row,.stats,.controls,.shop{display:flex;align-items:center;gap:7px}header,.row,.stats{justify-content:space-between}header{margin:0 3px 10px}h1,h2,p{margin:0}h1{letter-spacing:-1.5px;font-weight:1000;font-size:clamp(23px,6vw,30px)}small,.label{color:#7cefd4;font-weight:900;letter-spacing:2px;font-size:12px}button{border:1px solid #446278;background:#1a3148;border-radius:13px;color:white;font:inherit;cursor:pointer;padding:9px;touch-action:manipulation;box-shadow:0 3px #060e1c}button:active{transform:translateY(2px)}button:disabled{opacity:.48}header button{padding:8px 11px;font-size:14px}.stats{background:#0a192d;border-radius:15px 15px 0 0;padding:10px 12px;font-variant-numeric:tabular-nums;font-size:15px}#life{color:#ff8699}#energy{color:#ffdb78}#score{color:#97ece8}canvas{display:block;width:100%;touch-action:manipulation;cursor:pointer;border-radius:0 0 16px 16px}#guide{font-size:15px;margin:10px 0;text-align:center;color:#e3f8ff;min-height:21px}.shop button{flex:1;font-size:clamp(13px,3.6vw,17px);padding:9px 0;background:linear-gradient(#243953,#162742);color:var(--c);border-color:var(--c)}.shop strong{display:block;font-size:15px;color:white;margin-top:3px}.shop button.sel{box-shadow:0 0 0 2px var(--c),inset 0 0 19px #ffffff33}.controls{margin-top:11px}.primary{background:#78f4ce;color:#052e36;border-color:#a1ffea;font-weight:950;flex:1;box-shadow:0 3px #258881}.controls button{padding:12px 9px;font-size:15px}#preview{font-size:14px;text-align:center;padding:9px 0 0;color:#c4d9e8}dialog{background:#12263b;color:white;border:1px solid #52778a;padding:22px;width:min(92%,410px);border-radius:24px;box-shadow:0 20px 80px #0009}dialog::backdrop{background:#020c1bd9}dialog h2{font-size:25px;margin:6px 0}dialog p{font-size:16px;line-height:1.65;color:#e0edf5;white-space:pre-line;margin:14px 0}dialog button{width:100%;margin:6px 0;padding:12px}dialog p b{color:#7cf5d3}#note{font-weight:500;color:#afc2d3;font-size:13px;text-align:center;margin:10px 0}button:focus-visible{outline:3px solid white}
+@media(min-width:850px) and (min-height:550px){main{width:min(96%,1100px);display:grid;grid-template-columns:min(62vw,74vh,680px) 1fr;gap:0 24px;justify-content:center}header{grid-column:1/-1}.desk{align-self:center}.shop{flex-direction:column}.shop button{width:100%;display:flex;align-items:center;justify-content:space-around;padding:14px 4px}.shop strong{margin:0}#guide{font-size:18px}#preview{font-size:16px}.controls{flex-wrap:wrap}.controls .primary{flex-basis:100%}.controls button{flex:1}}@media(max-height:720px) and (max-width:600px){main{padding-top:4px}header{margin-bottom:4px}#guide{margin:6px 0}#note{display:none}.stats{padding:6px 10px}.shop button{padding:6px 0}}
+#hints[aria-pressed=true]{color:#ffe575;border-color:#ffdf73}#guide{display:flex;align-items:center;justify-content:center;min-height:3em;color:#fff3b8;line-height:1.4}.shop .suggest{outline:2px dashed #ffe587;outline-offset:2px}
+@media(max-width:500px){header button{padding:7px 5px;font-size:13px}header .row{gap:4px}header small{letter-spacing:0;font-size:10px}h1{font-size:20px}#guide{margin:5px 1px 9px;font-size:14px}#preview{font-size:13px}}@media(max-width:360px){header{flex-wrap:wrap}}
+</style>
+<main><header><div><small>ENZYME DEFENSE</small><h1>소장 수비대</h1></div><div class=row><button id=hints aria-pressed=true>힌트 켜짐</button><button id=audio>소리 켜기</button><button id=help>도움말</button></div></header>
+<div><div class=stats><span id=wave></span><span id=life></span><span id=energy></span><span id=score></span></div><canvas width=1200 height=1050 aria-label="소장 속 여섯 배치 칸"></canvas></div>
+<div class=desk><div id=preview></div><p id=guide aria-live=polite></p><div class=shop></div><div class=controls><button id=go class=primary></button><button id=slow>감속 1회</button><button id=speed>1배속</button></div><p id=note>효소의 작용 대상을 바탕으로 만든 전략 게임이에요.<br>배치 위치와 체력, 점수는 게임 속 설정이에요.</p></div></main><dialog><div class=label>ENZYME DEFENSE</div><h2></h2><p></p><div id=opts></div></dialog>
+<script>
+const $=s=>document.querySelector(s), c=$('canvas'),g=c.getContext('2d'),dlg=$('dialog'),tau=2*Math.PI;
+g.scale(3,3);
+const colors=['#65dffa','#ff91b3','#ffda67'],nut=['녹말','단백질','지방'],enz=['아밀레이스','트립신','라이페이스'],symbol=['●','✦','◆'];
+const orders=['001020010210','11210121102101','221202021220112','001110002221100122','22110020112002121102'];
+const waves=orders.map((s,i)=>[...s].map((t,j)=>({t:+t,h:[3,4,5,6,7][i]+(j%6==5?1:0)+(i==4&&j>=17?3:0)})));
+let hard=false;let banks,lv,life,points,idx,units,run,selected,clock,slow,used,speed,beams,fx,tip,flash,combo,ac,sound=false,dead,focus=-1,elapsed=0;
+const sites=[90,200,310,90,200,310].map((x,i)=>({x,y:i<3?114:236}));
+let route=[];function line(x,y){let a=route.at(-1)||{x,y},n=Math.max(1,Math.ceil(Math.hypot(x-a.x,y-a.y)));for(let j=1;j<=n;j++)route.push({x:a.x+(x-a.x)*j/n,y:a.y+(y-a.y)*j/n})}
+line(8,53);line(313,53);for(let i=1;i<=192;i++)route.push({x:313+61*Math.sin(i*Math.PI/192),y:114-61*Math.cos(i*Math.PI/192)});line(87,175);for(let i=1;i<=192;i++)route.push({x:87-61*Math.sin(i*Math.PI/192),y:236-61*Math.cos(i*Math.PI/192)});line(390,297);
+function tone(f,ms=.085){if(!sound||!ac)return;const o=ac.createOscillator(),a=ac.createGain();o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(f*1.4,ac.currentTime+ms);a.gain.value=.035;a.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+ms);o.connect(a).connect(ac.destination);o.start();o.stop(ac.currentTime+ms)}
+$('#audio').onclick=()=>{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume();sound=!sound;$('#audio').textContent=sound?'소리 끄기':'소리 켜기';tone(480)};
+function modal(h,p,opts){$('dialog h2').textContent=h;$('dialog p').innerHTML=p;$('#opts').replaceChildren();opts.forEach(([s,f],i)=>{let b=document.createElement('button');b.textContent=s;if(!i)b.className='primary';b.onclick=()=>{dlg.close();focus=-1;f();ui()};$('#opts').append(b)});if(!dlg.open)dlg.showModal()}
+dlg.oncancel=e=>e.preventDefault();
+function help(){modal('어디에 두면 유리할까요?','금색 ＋는 추천 자리예요. 금빛으로 표시된 길에서 효소가 작용해요. 다른 곳에 놓아도 돼요.\n\n<b>1.</b> 효소를 고르고 ＋ 칸을 눌러요. 한 번 배치할 때 에너지 2가 들어요.\n<b>2.</b> 효소는 범위 안에서 자신에게 맞는 영양소만 자동으로 분해해요. 굽은 길에서는 더 오랫동안 작용할 수 있어요.\n<b>3.</b> 설치한 효소를 누르면 강화하거나 바꿀 수 있어요. 매 라운드 감속도 한 번씩 쓸 수 있어요.\n\n다섯 라운드 동안 하트를 지키세요. 영양소 하나를 놓치면 하트가 하나 줄어요.',[['계속하기',()=>{}],['처음부터 다시',reset],[hard?'일반 모드로 새 게임':'도전 모드로 새 게임 · 하트 3개, 속도 +12%',()=>{hard=!hard;reset()}]])}
+$('#help').onclick=help;
+function reset(){lv=0;life=hard?3:5;points=0;banks=8;speed=1;combo=0;dead=false;sites.forEach(s=>Object.assign(s,{t:-1,n:0,cd:0}));prep()}
+function prep(){units=[];beams=[];fx=[];run=false;selected=-1;idx=0;clock=0;slow=0;used=false;flash=0;tip='';ui()}
+function msg(t){tip=t;flash=2.7;ui()}
+let hints=true,spot=-1,choice=-1;
+const posNames=['왼쪽 위','가운데 위','오른쪽 위','왼쪽 아래','가운데 아래','오른쪽 아래'];
+$('#hints').onclick=()=>{hints=!hints;$('#hints').textContent=hints?'힌트 켜짐':'힌트 꺼짐';$('#hints').setAttribute('aria-pressed',hints);flash=0;ui()};
+function coach(){
+spot=choice=-1;
+let power=nut.map((_,t)=>sites.reduce((z,s)=>z+(s.t==t?s.n:0),0)),missing=power.indexOf(0);
+let count=nut.map((_,t)=>waves[lv].filter(a=>a.t==t).length);
+if(run)return slow>0?'이동이 느려진 동안 효소는 같은 속도로 작용해요.':used?'영양소가 많이 남은 구간을 기억해 두세요.':'영양소가 몰리면 감속을 눌러 분해할 시간을 벌어요.';
+if(missing>=0&&(banks<2||sites.every(s=>s.t>=0)))return enz[missing]+(missing==1?'이':'가')+' 없어요. 중복 효소를 눌러 회수한 뒤 다시 놓아요.';
+let t=selected>=0?selected:missing>=0?missing:[0,1,2].sort((a,b)=>count[b]/power[b]-count[a]/power[a])[0];
+let free=sites.some(s=>s.t<0);
+if(!free||banks<2){
+ if(banks>=3&&sites.some(s=>s.t==t&&s.n<3))return nut[t]+' '+count[t]+'개가 와요. '+enz[t]+(t==1?'을':'를')+' 눌러 강화해 보세요.';
+ return '준비 완료! '+(lv+1)+'라운드를 시작해요. 시작 전에는 전액 회수할 수 있어요.'
+}
+if(lv>0&&selected<0&&missing<0&&banks>=3)return nut[t]+' '+count[t]+'개가 와요. '+enz[t]+(t==1?'을':'를')+' 추가하거나 강화해 보세요.';
+choice=t;
+let pref=[[2,3,1,4,0,5],[1,4,0,5,2,3],[4,1,5,0,3,2]][t];
+if(power[t]&&sites.some(s=>s.t===t&&s.y<170))pref=[3,4,5,2,1,0];
+spot=pref.find(i=>sites[i].t<0);
+let why=spot==2||spot==3?'굽은 길을 따라 오래 작용해요.':'두 줄의 길에 모두 닿아요.';
+if(selected>=0)return posNames[spot]+' 금색 ＋ 추천! '+why;
+if(t==0&&lv==0&&spot===2||t==0&&lv==0&&power[0])return power[0]?'녹말이 7개로 가장 많아요. 아밀레이스를 하나 더 놓아 보세요.':'녹말이 7개로 가장 많아요. 아밀레이스를 누른 뒤 오른쪽 위 금색 ＋를 눌러요.';
+return nut[t]+' '+count[t]+'개를 맡을 '+enz[t]+(t==1?'을':'를')+' '+posNames[spot]+' 금색 ＋에 놓아 보세요.'
+}
+function ui(){
+$('#wave').textContent=(hard?'도전 ':'ROUND ')+(lv+1)+'/5';$('#life').textContent='♥ '+life;$('#energy').textContent='⚡ '+banks;$('#score').textContent=points+' 점';
+$('#go').textContent=run?'잠깐 멈추기':(lv+1)+'라운드 시작';$('#speed').textContent=speed+'배속';$('#slow').disabled=!run||used;$('#slow').textContent=slow>0?'감속 중':used?'사용 완료':'감속 1회';
+$('#preview').innerHTML=(run?'남은 영양소':'등장 예고')+'　'+nut.map((n,i)=>'<span style="color:'+colors[i]+'">'+symbol[i]+n+' '+(waves[lv].slice(idx).filter(a=>a.t==i).length+units.filter(a=>a.t==i).length)+'</span>').join('　');
+$('#guide').textContent=flash>0?tip:selected>=0?enz[selected]+' · 놓을 ＋ 칸을 눌러요':sites.every(s=>s.t<0)?'효소 선택 → ＋ 칸에 배치 · 하나당 ⚡2':run?'효소를 눌러 강화·교체해요. 출구 통과 시 ♥ −1':'배치 2⚡ · 강화 3⚡ · 시작 전 회수 무료';
+spot=choice=-1;
+if(hints&&flash<=0)$('#guide').textContent=coach();
+[...$('.shop').children].forEach((b,i)=>b.className=selected==i?'sel':choice===i&&selected<0?'suggest':'')
+}
+enz.forEach((n,i)=>{let b=document.createElement('button');b.style.setProperty('--c',colors[i]);b.innerHTML=symbol[i]+' '+nut[i]+'<strong>'+n+'</strong>';b.onclick=()=>{selected=selected==i?-1:i;flash=0;tone(350+i*55);ui()};$('.shop').append(b)});
+function place(s,i){if(s.t<0){if(selected<0){msg('먼저 효소 이름을 누른 다음 ＋를 눌러요.');return}if(banks<2){msg('배치하려면 에너지 2가 필요해요.');return}banks-=2;s.t=selected;s.n=1;selected=-1;flash=0;tone(600);ui();return}
+focus=i;selected=-1;flash=0;let refund=run?1+2*(s.n-1):2+3*(s.n-1);let opts=[];if(s.n<3&&banks>=3)opts.push(['강화 · ⚡ 3   (분해력 '+s.n+' → '+(s.n+1)+')',()=>{banks-=3;s.n++;tone(740)}]);
+if(banks>=1&&run)enz.forEach((n,k)=>{if(k!=s.t)opts.push([n+' 교체 · ⚡ 1',()=>{banks--;s.t=k;tone(495)}])});
+opts.push(['회수 · ⚡ '+refund+' 돌려받기',()=>{banks+=refund;s.n=0;s.t=-1}]);opts.push(['그대로 두기',()=>{}]);modal(enz[s.t]+' Lv.'+s.n,nut[s.t]+'에 작용해요. 남은 에너지 '+banks+'<br>'+(run?'교체해도 강화 단계는 유지돼요.':'시작 전 회수하면 에너지를 전부 돌려받아요.')+'',opts)}
+c.onclick=e=>{let r=c.getBoundingClientRect(),x=(e.clientX-r.left)*400/r.width,y=(e.clientY-r.top)*350/r.height;sites.forEach((s,i)=>{if(Math.hypot(x-s.x,y-s.y)<33)place(s,i)})}
+$('#go').onclick=()=>{if(run){modal('잠시 멈췄어요','진행 중에도 효소를 강화하거나 교체할 수 있어요.',[['이어 하기',()=>{}],['처음부터 다시',reset],[hard?'일반 모드로 새 게임':'도전 모드로 새 게임 · 하트 3개, 속도 +12%',()=>{hard=!hard;reset()}]]);return}
+let missing=nut.filter((n,i)=>!sites.some(s=>s.t==i));if(missing.length&&lv==0){msg(missing.join('·')+' 담당 효소를 먼저 배치해요.');return}
+run=true;flash=0;selected=-1;tone(500);ui()};
+$('#speed').onclick=()=>{speed=3-speed;ui()};$('#slow').onclick=()=>{if(!used&&run){slow=4;used=true;tone(220);ui()}};
+function finish(win){run=false;dead=true;tone(win?880:130,.4);modal(win?'소장 수비 성공!':'수비선이 뚫렸어요',points+'점 · '+(lv+1)+'라운드 · 남은 하트 '+life+'개\n\n'+(win?'아밀레이스는 녹말, 트립신은 단백질, 라이페이스는 지방의 분해를 도와요.':'자주 놓친 영양소의 효소를 굽은 길 가까이에 배치해 보세요. 마지막 구간에도 수비가 필요해요.'),[['다시 도전',reset],[hard?'일반 모드':'도전 모드 · 하트 3개, 속도 +12%',()=>{hard=!hard;reset()}]])}
+function tick(dt){
+elapsed+=dt;if(flash>0&&(flash-=dt)<=0)ui();fx=fx.filter(a=>(a.life-=dt)>0);beams=beams.filter(a=>(a.life-=dt)>0);if(!run)return;
+if(slow>0&&(slow-=dt)<=0)ui();let step=dt*(slow>0?.32:1);clock-=step;
+if(idx<waves[lv].length&&clock<=0){let a=waves[lv][idx++];units.push({...a,max:a.h,pos:0,...route[0]});clock=[1.03,.94,.84,.76,.72][lv];ui()}
+for(let u of units){u.pos+=step*(58+lv*4)*(hard?1.12:1);Object.assign(u,route[Math.min(route.length-1,Math.floor(u.pos))])}
+for(let s of sites){s.cd-=dt;if(s.t<0||s.cd>0)continue;let u=units.find(a=>a.h>0&&a.t==s.t&&Math.hypot(a.x-s.x,a.y-s.y)<=107);if(!u)continue;
+u.h-=s.n;s.cd=.88;beams.push({x:s.x,y:s.y,a:u.x,b:u.y,t:s.t,life:.16});if(u.h<=0){combo++;points+=10+Math.min(combo,10);tone(520+combo%8*38);fx.push({...u,life:.52});}}
+let before=units.length;units=units.filter(u=>{if(u.h<=0)return false;if(u.pos>=route.length-1){life--;combo=0;tone(120);msg(nut[u.t]+' 통과! 해당 효소를 강화해 보세요.');return false}return true});if(before!=units.length)ui();if(life<=0){finish(false);return}
+if(idx==waves[lv].length&&!units.length){if(lv==4){finish(true);return}run=false;lv++;banks+=4;prep();msg('수비 성공! 에너지 4를 얻었어요. 다음 구성을 확인해요.');tone(800)}
+}
+function circle(x,y,r,col,stroke,w=1){g.beginPath();g.arc(x,y,r,0,tau);g.fillStyle=col;g.fill();if(stroke){g.lineWidth=w;g.strokeStyle=stroke;g.stroke()}}
+function txt(s,x,y,z,col){g.font='900 '+z+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle=col;g.fillText(s,x,y)}
+function pipe(w,col,dash=[]){g.beginPath();g.moveTo(-10,53);for(let j=0;j<route.length;j+=3)g.lineTo(route[j].x,route[j].y);g.lineTo(412,297);g.setLineDash(dash);g.strokeStyle=col;g.lineWidth=w;g.stroke();g.setLineDash([])}
+function gem(x,y,t,r){g.save();g.translate(x,y);let grad=g.createLinearGradient(0,-r,0,r);grad.addColorStop(0,'#fff');grad.addColorStop(.35,colors[t]);grad.addColorStop(1,['#2786c1','#bd447a','#ed883f'][t]);g.fillStyle=grad;g.strokeStyle='#281b39';g.lineWidth=1.8;g.beginPath();
+if(t==0)g.arc(0,0,r,0,tau);else if(t==1){for(let j=0;j<=100;j++){let a=j*tau/100,l=r*(.9+.13*Math.cos(5*a));g.lineTo(l*Math.sin(a),-l*Math.cos(a))}}else{g.moveTo(0,-r);g.bezierCurveTo(-r*.4,-r*.5,-r,.1*r,-r*.85,r*.4);g.bezierCurveTo(-r*.6,r*1.2,r*.6,r*1.2,r*.85,r*.4);g.bezierCurveTo(r,.1*r,r*.4,-r*.5,0,-r)}g.closePath();g.fill();g.stroke();
+for(let k of [-1,1]){circle(k*4,0,1.6,'#21152b');circle(k*6,3,1.4,'#ff8493')}g.beginPath();g.arc(0,2,1.9,0,3.14);g.lineWidth=1;g.stroke();circle(-3,-6,2,'#ffffffb0');g.restore()}
+function background(){g.fillStyle='#0d2132';g.fillRect(0,0,400,350);
+for(let i=0;i<120;i++){let x=(i*71.21)%400,y=(i*183.17)%350;circle(x,y,2+i%11,'#1c475956','#315a6b55');circle(x-2,y-2,1+i%3,'#56b4bc33')}
+g.lineJoin='round';pipe(65,'#071524');pipe(59,'#8d3a64');pipe(54,'#f68c91');pipe(52,'#ffc49d',[2,9]);pipe(44,'#c95e79');pipe(40,'#80304f');pipe(34,'#551e45');pipe(27,'#61204b');pipe(1.1,'#f6999566',[3,6]);
+for(let i=38;i<route.length-40;i+=76){let a=route[i],b=route[i+2];g.save();g.translate(a.x,a.y);g.rotate(Math.atan2(b.y-a.y,b.x-a.x));g.beginPath();g.moveTo(-3,-5);g.lineTo(2,0);g.lineTo(-3,5);g.strokeStyle='#ffbfaf77';g.lineWidth=2;g.stroke();g.restore()}
+txt('입구',24,12,12,'#98ebd5');txt('출구',374,338,12,'#98ebd5')}
+background();const back=document.createElement('canvas');back.width=c.width;back.height=c.height;back.getContext('2d').drawImage(c,0,0);
+function draw(){g.drawImage(back,0,0,400,350);
+for(let j=0;j<32;j++){let q=route[Math.floor((j*39+elapsed*22)%route.length)];circle(q.x+Math.sin(j)*9,q.y+Math.cos(j)*9,1.6,'#ffeabc55')}
+sites.forEach((s,i)=>{let {x,y,t,n}=s,col=colors[t]||'#79b7c9';
+if(i==spot||i==focus){
+circle(x,y,107,'#85e8ff0c','#b0fff956');
+g.lineWidth=6;g.strokeStyle='#ffe986a8';g.beginPath();let inside=false;
+for(let j=0;j<route.length;j+=2){let r=route[j];if(Math.hypot(x-r.x,y-r.y)<=107){if(!inside)g.moveTo(r.x,r.y);else g.lineTo(r.x,r.y);inside=true}else inside=false}g.stroke();
+}
+circle(x,y+3,23,'#04101e');circle(x,y,22,'#112637',col,1.6);
+if(i===spot){circle(x,y,25+Math.sin(elapsed*4)*2,'#ffda562e','#ffde63',2);circle(x,y,19,'#ffe171');txt('+',x,y-1,26,'#422807');return}
+if(t<0){circle(x,y,17,'#234157');txt('+',x,y-1,24,'#c4f8f8');return}
+g.save();g.translate(x,y);g.rotate(elapsed*.6);for(let k=0;k<6;k++){g.rotate(tau/6);circle(0,17,2.2,col)}g.restore();
+g.shadowBlur=19;g.shadowColor=col;circle(x,y,13,col);g.shadowBlur=0;circle(x,y-1,10,'#12334b');txt(symbol[t],x,y,15,col);
+circle(x+16,y-15,9,'#081830',col);txt(n,x+16,y-15,12,col);txt(['녹말','단백질','지방'][t],x,y+29,10,'#fff')});
+for(let b of beams){g.beginPath();g.moveTo(b.x,b.y);g.lineTo(b.a,b.b);g.strokeStyle=colors[b.t];g.lineWidth=4*b.life/.16;g.stroke();g.lineWidth=1;g.strokeStyle='#fff';g.stroke()}
+for(let u of units){gem(u.x,u.y+Math.sin(elapsed*7+u.pos/30)*1.4,u.t,u.max>=6?16:12);g.fillStyle='#1a1424';g.fillRect(u.x-13,u.y-19,26,5);g.fillStyle=colors[u.t];g.fillRect(u.x-12,u.y-18,24*u.h/u.max,3)}
+for(let a of fx){g.globalAlpha=a.life/.52;for(let k=0;k<10;k++){let r=(.55-a.life)*52;circle(a.x+r*Math.cos(k*2.4),a.y+r*Math.sin(k*2.4),2.3,colors[a.t])}g.globalAlpha=1}
+if(combo>=3)txt(combo+' COMBO',200,12,13,'#ffda77');if(slow>0)txt('감속 '+Math.ceil(slow)+'초',200,337,13,'#87fff4')}
+let last=0;function frame(t){let delta=Math.min(.06,(t-last)/1000);last=t;if(!dlg.open){tick(delta*speed);draw()}requestAnimationFrame(frame)}
+reset();draw();requestAnimationFrame(frame);
+</script></html>
